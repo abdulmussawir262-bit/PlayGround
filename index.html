@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Starfall Academy</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101431;font-family:Trebuchet MS,Arial,sans-serif;user-select:none}
+canvas{display:block;width:100%;height:100%}
+#ui{position:absolute;inset:0;pointer-events:none;color:white;text-shadow:0 2px 3px #1b1555}
+#top{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 260px));display:flex;justify-content:space-between;align-items:center}
+.card{background:rgba(35,29,91,.86);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:10px 16px;box-shadow:0 8px 25px rgba(12,9,50,.25);backdrop-filter:blur(8px)}
+#quest{position:absolute;top:92px;left:24px;width:210px}
+#quest b{display:block;font-size:14px;color:#ffe78a;margin-bottom:7px}#quest span{font-size:13px}.bar{height:7px;background:#17133f;border-radius:20px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#64ddff,#b68cff);transition:.25s}
+#coins{font-weight:900;font-size:20px}.coin{display:inline-grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#ffcf58;color:#9b6516;margin-right:7px;border:2px solid #fff0a1}
+#energy{font-size:14px}.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-left:8px}.pip{width:12px;height:12px;border-radius:50%;background:#5adbb6;box-shadow:0 0 8px #62e8c2}.pip.off{background:#45446e;box-shadow:none}
+#toast{position:absolute;left:50%;bottom:115px;transform:translate(-50%,20px);background:rgba(25,20,78,.94);border:1px solid #9888ff;border-radius:20px;padding:12px 20px;font-weight:bold;opacity:0;transition:.25s}#toast.show{opacity:1;transform:translate(-50%,0)}
+#title{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:linear-gradient(135deg,rgba(45,35,105,.5),rgba(10,23,63,.7));transition:.35s}#title.hidden{opacity:0;pointer-events:none}
+.panel{text-align:center;background:rgba(32,27,91,.92);border:2px solid rgba(180,161,255,.5);border-radius:28px;padding:34px 42px;box-shadow:0 25px 70px rgba(7,8,44,.5);max-width:calc(100% - 32px)}
+.panel h1{margin:0;font-size:46px;background:linear-gradient(#fff,#cfc4ff);background-clip:text;color:transparent}.panel p{color:#b9c8ef;margin:10px 0 24px}.panel button{pointer-events:auto;border:0;border-radius:18px;padding:15px 32px;font-size:18px;font-weight:900;color:white;background:linear-gradient(135deg,#8666ff,#ca65d7);box-shadow:0 8px 0 #4a3aa2,0 12px 30px rgba(100,70,190,.4);cursor:pointer}.panel button:active{transform:translateY(5px);box-shadow:0 3px 0 #4a3aa2}
+#controls{position:absolute;left:22px;bottom:18px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:6px;pointer-events:auto}#controls div,.skill{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(49,43,118,.82);border:2px solid rgba(255,255,255,.22);font-size:20px;font-weight:bold;touch-action:none}#controls div:nth-child(1){grid-column:2}#controls div:nth-child(2){grid-column:1;grid-row:2}#controls div:nth-child(3){grid-column:2;grid-row:2}#controls div:nth-child(4){grid-column:3;grid-row:2}.skill{position:absolute;right:24px;bottom:20px;pointer-events:auto;width:68px;height:68px;background:linear-gradient(135deg,#6ce9cf,#5a78d8);font-size:26px;box-shadow:0 0 25px rgba(100,235,212,.35)}
+@media(max-width:700px){#top{top:10px;width:calc(100% - 24px)}#quest{top:68px;left:12px;width:170px}.card{padding:8px 11px}.panel h1{font-size:34px}.panel{padding:28px 20px}#controls{bottom:10px;left:10px}#controls div{width:44px;height:44px}.skill{right:14px;bottom:12px;width:64px;height:64px}}
+</style></head>
+<body>
+<canvas id="game"></canvas><div id="ui">
+<div id="top"><div id="coins" class="card"><span class="coin">★</span><span id="coinText">0</span></div><div id="energy" class="card">SPIRIT <span class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span></div></div>
+<div id="quest" class="card"><b>DAILY QUEST</b><span id="questText">Collect 8 star shards</span><div class="bar"><i id="progress"></i></div></div>
+<div id="toast">Star shard collected!</div>
+<div id="title"><div class="panel"><h1>STARFALL<br>ACADEMY</h1><p>A tiny magical adventure</p><button id="play">Enter the Academy</button></div></div>
+<div id="controls"><div data-key="ArrowUp">▲</div><div data-key="ArrowLeft">◀</div><div data-key="ArrowDown">▼</div><div data-key="ArrowRight">▶</div></div><div class="skill" id="skill">✦</div>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,started=false,won=false,last=0;
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);W=innerWidth;H=innerHeight}addEventListener('resize',resize);resize();
+const keys={},player={x:W/2,y:H*.7,r:18,face:1,vx:0,vy:0,magic:0};const shards=[];let coins=0,blasts=[],time=0;
+function reset(){coins=0;blasts=[];shards.length=0;player.x=W/2;player.y=H*.72;player.vx=player.vy=0;won=false;updateUI();for(let i=0;i<18;i++)spawnShard(i)}
+function spawnShard(i){const safe=i%2?120:100;shards.push({x:70+Math.random()*Math.max(100,W-140),y:150+Math.random()*Math.max(100,H-250),a:Math.random()*6.28,t:Math.random()*10,r:safe>W?40:18})}
+function updateUI(){document.getElementById('coinText').textContent=coins;document.getElementById('progress').style.width=Math.min(100,coins/8*100)+'%';document.getElementById('questText').textContent=coins>=8?'Quest complete — go to the portal!':'Collect '+(8-coins)+' star shards'}
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1400)}
+function magic(){if(!started||won)return;blasts.push({x:player.x,y:player.y,dir:player.face,t:0});toast('Starlight!')}
+document.getElementById('play').onclick=()=>{document.getElementById('title').classList.add('hidden');started=true;reset()};document.getElementById('skill').onclick=magic;
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '||e.key==='z')magic();if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('#controls div').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true};const up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up)});
+function collideCircle(o){return Math.hypot(player.x-o.x,player.y-o.y)<30}
+function loop(now){const dt=Math.min(.032,(now-last)/1000||0);last=now;time+=dt;if(started&&!won){let dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);let len=Math.hypot(dx,dy)||1;player.vx+=(dx/len*210-player.vx)*9*dt;player.vy+=(dy/len*210-player.vy)*9*dt;if(dx)player.face=dx>0?1:-1;player.x+=player.vx*dt;player.y+=player.vy*dt;player.x=Math.max(28,Math.min(W-28,player.x));player.y=Math.max(95,Math.min(H-28,player.y));
+for(let i=shards.length-1;i>=0;i--)if(collideCircle(shards[i])){shards.splice(i,1);coins++;updateUI();toast(coins===8?'The portal is open!':'Star shard collected!')}
+blasts.forEach(b=>b.t+=dt);blasts=blasts.filter(b=>b.t<.35);
+if(coins>=8&&Math.hypot(player.x-W/2,player.y-(H*.18))<55){won=true;toast('ACADEMY COMPLETE!');document.querySelector('.panel h1').innerHTML='STARFALL<br>CHAMPION';document.querySelector('.panel p').textContent='You restored the Crystal Garden!';document.querySelector('.panel button').textContent='Play Again';document.getElementById('title').classList.remove('hidden');document.getElementById('title').style.pointerEvents='auto'}}draw();requestAnimationFrame(loop)}
+function cloud(x,y,s){ctx.fillStyle='rgba(224,235,255,.12)';ctx.beginPath();ctx.arc(x,y,s*.45,0,7);ctx.arc(x+s*.4,y-s*.1,s*.35,0,7);ctx.arc(x+s*.75,y,s*.5,0,7);ctx.fill()}
+function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#625fc1');g.addColorStop(.55,'#465ca7');g.addColorStop(1,'#63a99e');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+// distant sky
+ctx.fillStyle='rgba(255,255,220,.75)';for(let i=0;i<25;i++){let x=(i*137%W),y=(i*83%(H*.48));ctx.globalAlpha=.35+.5*Math.abs(Math.sin(time+i));ctx.fillRect(x,y,2,2)}ctx.globalAlpha=1;cloud(W*.12,H*.16,45);cloud(W*.72,H*.28,55);
+// rolling academy island
+ctx.fillStyle='#77a8a1';ctx.beginPath();ctx.moveTo(0,H*.68);ctx.quadraticCurveTo(W*.18,H*.52,W*.35,H*.68);ctx.quadraticCurveTo(W*.55,H*.82,W*.72,H*.62);ctx.quadraticCurveTo(W*.88,H*.48,W,H*.62);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ctx.fillStyle='#93c7a2';ctx.beginPath();ctx.moveTo(0,H*.74);ctx.quadraticCurveTo(W*.2,H*.58,W*.42,H*.76);ctx.quadraticCurveTo(W*.65,H*.9,W,H*.68);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+// central academy
+let cx=W/2,cy=H*.48;ctx.fillStyle='#4d4f95';ctx.fillRect(cx-62,cy-38,124,95);ctx.fillStyle='#7770ad';ctx.fillRect(cx-48,cy-62,96,28);ctx.fillStyle='#b0a5d1';ctx.beginPath();ctx.moveTo(cx-65,cy-62);ctx.lineTo(cx-48,cy-92);ctx.lineTo(cx+48,cy-92);ctx.lineTo(cx+65,cy-62);ctx.fill();ctx.fillStyle='#d9c56f';ctx.beginPath();ctx.arc(cx,cy-92,18,Math.PI,0);ctx.lineTo(cx+18,cy-62);ctx.lineTo(cx-18,cy-62);ctx.fill();ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(cx,cy-1,14,Math.PI,0);ctx.fill();ctx.fillRect(cx-14,cy-1,28,35);
+// trees
+for(let i=0;i<12;i++){let x=(i*181+65)%W,y=H*(.67+(i%3)*.08);ctx.fillStyle='#5b5b74';ctx.fillRect(x-4,y-18,8,25);ctx.fillStyle=i%2?'#69b59d':'#83bda7';ctx.beginPath();ctx.arc(x,y-25,19+(i%3)*4,0,7);ctx.fill()}
+// portal
+let px=W/2,py=H*.18;ctx.save();ctx.translate(px,py);ctx.shadowBlur=20;ctx.shadowColor='#86eaff';ctx.fillStyle=coins>=8?'#81eef0':'#7a71a7';ctx.beginPath();ctx.ellipse(0,0,32,46,0,0,7);ctx.fill();ctx.fillStyle=coins>=8?'#eefbca':'#555486';ctx.beginPath();ctx.ellipse(0,0,21,33,0,0,7);ctx.fill();ctx.restore();ctx.fillStyle='#d6d0ff';ctx.fillRect(px-38,py+43,76,8);
+// shards
+for(const s of shards){let y=s.y+Math.sin(time*2+s.a)*4;ctx.save();ctx.translate(s.x,y);ctx.rotate(time+s.a);ctx.shadowBlur=14;ctx.shadowColor='#fff5a3';ctx.fillStyle='#fff59a';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(9,0);ctx.lineTo(0,14);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.restore()}
+// spells
+for(const b of blasts){let x=b.x+b.dir*b.t*360;ctx.fillStyle='#fff';ctx.globalAlpha=1-b.t/.35;ctx.beginPath();ctx.arc(x,b.y,8,0,7);ctx.fill();ctx.globalAlpha=1}
+// player
+ctx.save();ctx.translate(player.x,player.y);if(player.face<0)ctx.scale(-1,1);ctx.shadowBlur=12;ctx.shadowColor='rgba(90,230,200,.6)';ctx.fillStyle='#efb87d';ctx.beginPath();ctx.arc(0,-22,11,0,7);ctx.fill();ctx.fillStyle='#343462';ctx.beginPath();ctx.arc(0,-26,13,Math.PI,0);ctx.fill();ctx.fillStyle='#6f57b5';ctx.beginPath();ctx.moveTo(-15,-12);ctx.quadraticCurveTo(-20,13,-13,22);ctx.lineTo(13,22);ctx.quadraticCurveTo(20,13,15,-12);ctx.closePath();ctx.fill();ctx.fillStyle='#f1d5bc';ctx.fillRect(-10,-10,20,5);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-1);ctx.lineTo(-16,10);ctx.stroke();ctx.restore();
+}
+reset();requestAnimationFrame(loop);
+document.getElementById('play').onclick=()=>{document.getElementById('title').classList.add('hidden');started=true;if(won){document.querySelector('.panel h1').innerHTML='STARFALL<br>ACADEMY';document.querySelector('.panel p').textContent='A tiny magical adventure';document.querySelector('.panel button').textContent='Enter the Academy';won=false}reset()};
+</script></body></html>
