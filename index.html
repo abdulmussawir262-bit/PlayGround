@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#071017" />
+  <title>Neon Rift — Arena Protocol</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071017'/%3E%3Cpath d='M18 14h12l16 36H34l-4-10H20l-4 10H6zM24 28l-3 7h6z' fill='%235bf4ff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game-canvas" aria-label="Neon Rift 3D arena"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span><span>RIFT<span class="brand-light">/</span>PROTOCOL</span></div>
+      <div class="match-tag"><span class="live-dot"></span> LIVE SIMULATION <b>01</b></div>
+      <button class="sound-toggle" id="sound-toggle" aria-label="Toggle sound"><span class="sound-icon">♫</span><span>SOUND <b id="sound-state">ON</b></span></button>
+    </header>
+
+    <section class="intro" id="intro">
+      <div class="intro-content">
+        <p class="eyebrow"><span class="eyebrow-line"></span> COMBAT TRIAL <span class="eyebrow-num">NO. 07</span></p>
+        <h1>NEON<br><em>RIFT</em></h1>
+        <p class="intro-copy">One arena. Two rivals. <strong>Only one makes it out.</strong><br>Lock in and take the shot.</p>
+        <button class="start-button" id="start-button"><span>ENTER THE ARENA</span><b>↗</b></button>
+        <div class="intro-foot"><span>01 — 01</span><span>ELIMINATION PROTOCOL</span></div>
+      </div>
+      <div class="hero-card player-card">
+        <span class="card-label">YOUR OPERATIVE</span><strong>VEX</strong><span class="card-role">THE PHANTOM</span>
+        <div class="card-sigil">V</div><span class="card-bar"></span>
+      </div>
+      <div class="hero-card enemy-card"><span class="card-label">OPPONENT</span><strong>NYX</strong><span class="card-role">THE WRAITH</span><div class="card-sigil">N</div><span class="card-bar"></span></div>
+      <div class="intro-bottom"><span>WASD <i>MOVE</i></span><span>MOUSE <i>AIM & FIRE</i></span><span>SHIFT <i>DASH</i></span><span>E <i>RIFT PULSE</i></span></div>
+    </section>
+
+    <section class="hud hidden" id="hud">
+      <div class="match-info"><span class="round-label">ROUND <b>01</b></span><span class="match-clock" id="clock">00:00</span><span class="arena-name">THE GLASS DISTRICT</span></div>
+      <div class="opponent-hud"><div class="opponent-top"><span>NYX <i>THE WRAITH</i></span><span id="enemy-health-text">100</span></div><div class="health-track enemy-track"><div class="health-fill enemy-fill" id="enemy-health"></div></div><div class="enemy-shield"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+      <div class="player-hud"><div class="player-hud-top"><div class="player-avatar">V</div><div class="player-meta"><span>VEX <i>THE PHANTOM</i></span><div class="health-track"><div class="health-fill" id="player-health"></div></div><small><b id="player-health-text">100</b> <span> / 100</span><i class="shield-icon">◇</i><b id="player-shield">50</b></small></div><div class="ultimate-meter"><div class="ultimate-ring"><span id="ult-percent">0%</span></div><small>ULT</small></div></div></div>
+      <div class="crosshair"><span></span><i></i><b></b><em></em><div class="hit-marker" id="hit-marker">×</div></div>
+      <div class="ability-bar">
+        <div class="weapon-chip"><div class="weapon-glyph">⌁</div><div><strong>PHASE CARBINE</strong><small>PLASMA / AUTO</small></div><div class="ammo"><b id="ammo-count">24</b><small>/ 24</small></div></div>
+        <div class="ability" id="dash-ability"><span class="ability-key">SHIFT</span><b class="ability-icon">➤</b><span class="ability-name">PHASE DASH</span><span class="cooldown" id="dash-cd"></span></div>
+        <div class="ability" id="pulse-ability"><span class="ability-key">E</span><b class="ability-icon pulse-icon">◉</b><span class="ability-name">RIFT PULSE</span><span class="cooldown" id="pulse-cd"></span></div>
+        <div class="ability ultimate" id="ult-ability"><span class="ability-key">Q</span><b class="ability-icon">✦</b><span class="ability-name">NOVA BREAK</span><span class="cooldown" id="ult-cd"></span></div>
+      </div>
+      <div class="combat-tip" id="combat-tip"><span class="tip-dot"></span> CLICK TO LOCK CURSOR <span>·</span> ESC TO PAUSE</div>
+      <div class="toast" id="toast"></div>
+    </section>
+
+    <section class="pause-screen hidden" id="pause-screen"><div class="pause-box"><span class="eyebrow">SIMULATION PAUSED</span><h2>TAKE A<br><em>BREATHER.</em></h2><p>The arena is waiting.</p><button id="resume-button" class="start-button"><span>BACK TO IT</span><b>↗</b></button><button id="restart-button" class="text-button">RESTART MATCH</button></div></section>
+    <section class="result-screen hidden" id="result-screen"><div class="result-box"><span class="eyebrow" id="result-kicker">TRIAL COMPLETE</span><h2 id="result-title">VICTORY</h2><p id="result-copy">The rift belongs to you.</p><div class="result-stats"><div><b id="result-time">00:00</b><span>TIME</span></div><div><b id="result-hits">0</b><span>HITS LANDED</span></div><div><b id="result-damage">0</b><span>DAMAGE DEALT</span></div></div><button id="again-button" class="start-button"><span>RUN IT BACK</span><b>↗</b></button><button id="home-button" class="text-button">RETURN TO BRIEFING</button></div></section>
+
+    <div class="mobile-controls hidden" id="mobile-controls"><div class="touch-stick" id="touch-stick"><span></span></div><button id="touch-fire" class="touch-action fire">FIRE</button><button id="touch-dash" class="touch-action dash">➤</button><button id="touch-pulse" class="touch-action pulse">◉</button></div>
+    <div class="loading" id="loading"><span class="loading-mark">R</span><span>INITIALIZING RIFT...</span></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
